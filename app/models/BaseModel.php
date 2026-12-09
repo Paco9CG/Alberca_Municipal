@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/conexion.php';
@@ -13,11 +12,6 @@ class BaseModel {
 
     }
 
-    /**
-     * Prepara una consulta y vincula sus parámetros.
-     * El arreglo se recibe por referencia para conservar
-     * las variables hasta que OCI8 ejecute la sentencia.
-     */
     protected function prepararConsulta(
         string $sql,
         array &$parametros
@@ -67,9 +61,6 @@ class BaseModel {
 
     }
 
-    /**
-     * Devuelve todos los registros de una consulta.
-     */
     protected function consultarTodos(
         string $sql,
         array $parametros = []
@@ -105,9 +96,6 @@ class BaseModel {
 
     }
 
-    /**
-     * Devuelve un solo registro.
-     */
     protected function consultarUno(
         string $sql,
         array $parametros = []
@@ -139,10 +127,6 @@ class BaseModel {
 
     }
 
-    /**
-     * Ejecuta INSERT, UPDATE o DELETE.
-     * No confirma la transacción automáticamente.
-     */
     protected function ejecutar(
         string $sql,
         array $parametros = []
@@ -174,4 +158,37 @@ class BaseModel {
 
     }
 
+    public function confirmarTransaccion(): bool {
+
+        if (!oci_commit($this->conexion)) {
+
+            $error = oci_error($this->conexion);
+
+            throw new RuntimeException(
+                'Error al confirmar la transacción: ' .
+                ($error['message'] ?? 'Error desconocido.')
+            );
+
+        }
+
+        return true;
+
+    }
+
+    public function revertirTransaccion(): bool {
+
+        if (!oci_rollback($this->conexion)) {
+
+            $error = oci_error($this->conexion);
+
+            throw new RuntimeException(
+                'Error al revertir la transacción: ' .
+                ($error['message'] ?? 'Error desconocido.')
+            );
+
+        }
+
+        return true;
+
+    }
 }
