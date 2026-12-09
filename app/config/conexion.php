@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/env.php';
+
 function obtenerConexion() {
 
     if (!extension_loaded('oci8')) {
