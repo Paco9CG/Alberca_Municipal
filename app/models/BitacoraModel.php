@@ -1,26 +1,14 @@
-
 <?php
 
 require_once __DIR__ . '/BaseModel.php';
 
 class BitacoraModel extends BaseModel {
 
+    // Vista: bitácora con usuario e IP de la sesión
     public function listar(): array {
-
-        $sql = "
-            SELECT
-                bit_id,
-                bit_fecha,
-                bit_operacion,
-                bit_tabla,
-                bit_descripcion,
-                ses_id
-            FROM bitacora
-            ORDER BY bit_fecha DESC
-        ";
-
-        return $this->consultarTodos($sql);
-
+        return $this->consultarTodos(
+            'SELECT * FROM v_bitacora ORDER BY bit_id DESC FETCH FIRST 200 ROWS ONLY'
+        );
     }
 
     public function obtenerPorId(int $id): ?array {

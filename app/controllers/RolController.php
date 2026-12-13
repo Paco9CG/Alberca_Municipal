@@ -12,9 +12,12 @@ class RolController extends BaseController {
     private PermisoModel $modeloPermisos;
 
     public function __construct() {
-        $this->modelo = new RolModel();
-        $this->modeloUsuarios = new UsuarioRolModel();
-        $this->modeloPermisos = new PermisoModel();
+
+        parent::__construct();
+        
+        $this->modelo = new RolModel($this->conexion);
+        $this->modeloUsuarios = new UsuarioRolModel($this->conexion);
+        $this->modeloPermisos = new PermisoModel($this->conexion);
     }
 
     public function index(): array {

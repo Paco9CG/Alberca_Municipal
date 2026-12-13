@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/BaseModel.php';
@@ -151,6 +150,13 @@ class InstructorModel extends BaseModel {
             'id' => $id
         ]);
 
+    }
+
+    public function asignarCuenta(int $id, int $usuarioId): int {
+        return $this->ejecutar(
+            'UPDATE instructores SET usr_id = :usr WHERE ins_id = :id',
+            ['usr' => $usuarioId, 'id' => $id]
+        );
     }
 
 }

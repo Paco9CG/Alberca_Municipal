@@ -6,9 +6,9 @@ class BaseModel {
 
     protected $conexion;
 
-    public function __construct() {
+    public function __construct($conexion = null) {
 
-        $this->conexion = obtenerConexion();
+        $this->conexion = $conexion ?? obtenerConexion();
 
     }
 
@@ -191,4 +191,5 @@ class BaseModel {
         return true;
 
     }
+
 }

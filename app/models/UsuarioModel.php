@@ -1,116 +1,34 @@
-
 <?php
 
 require_once __DIR__ . '/BaseModel.php';
 
+// Usuarios de la aplicación (tabla USUARIOS); no son cuentas de Oracle
 class UsuarioModel extends BaseModel {
 
     public function listar(): array {
-
-        $sql = "
-            SELECT
-                usr_id,
-                usr_nombre,
-                usr_creado,
-                ses_id
-            FROM usuarios
-            ORDER BY usr_nombre
-        ";
-
-        return $this->consultarTodos($sql);
-
-    }
-
-    public function obtenerPorId(int $id): ?array {
-
-        $sql = "
-            SELECT
-                usr_id,
-                usr_nombre,
-                usr_creado,
-                ses_id
-            FROM usuarios
-            WHERE usr_id = :id
-        ";
-
-        return $this->consultarUno($sql, [
-            'id' => $id
-        ]);
-
+        return $this->consultarTodos(
+            'SELECT usr_id, usr_nombre FROM usuarios ORDER BY usr_nombre'
+        );
     }
 
     public function obtenerPorNombre(string $nombre): ?array {
-
-        $sql = "
-            SELECT
-                usr_id,
-                usr_nombre,
-                usr_pwd,
-                usr_creado,
-                ses_id
-            FROM usuarios
-            WHERE usr_nombre = :nombre
-        ";
-
-        return $this->consultarUno($sql, [
-            'nombre' => trim($nombre)
-        ]);
-
+        return $this->consultarUno(
+            'SELECT usr_id, usr_nombre, usr_pwd FROM usuarios WHERE usr_nombre = :nombre',
+            ['nombre' => trim($nombre)]
+        );
     }
 
     public function crear(array $datos): int {
-
-        $sql = "
-            INSERT INTO usuarios (
-                usr_nombre,
-                usr_pwd,
-                ses_id
-            ) VALUES (
-                :nombre,
-                :contrasena,
-                :ses_id
-            )
-        ";
-
-        return $this->ejecutar($sql, [
-            'nombre' => trim($datos['usr_nombre']),
-            'contrasena' => $datos['usr_pwd'],
-            'ses_id' => $datos['ses_id']
-        ]);
-
+        return $this->ejecutar(
+            'INSERT INTO usuarios (usr_nombre, usr_pwd, ses_id) VALUES (:nombre, :pwd, :ses_id)',
+            ['nombre' => $datos['usr_nombre'], 'pwd' => $datos['usr_pwd'], 'ses_id' => $datos['ses_id']]
+        );
     }
 
-    public function actualizar(int $id, array $datos): int {
-
-        $sql = "
-            UPDATE usuarios
-            SET usr_nombre = :nombre
-            WHERE usr_id = :id
-        ";
-
-        return $this->ejecutar($sql, [
-            'nombre' => trim($datos['usr_nombre']),
-            'id' => $id
-        ]);
-
+    public function actualizarContrasena(int $id, string $hash): int {
+        return $this->ejecutar(
+            'UPDATE usuarios SET usr_pwd = :pwd WHERE usr_id = :id',
+            ['pwd' => $hash, 'id' => $id]
+        );
     }
-
-    public function actualizarContrasena(
-        int $id,
-        string $contrasena
-    ): int {
-
-        $sql = "
-            UPDATE usuarios
-            SET usr_pwd = :contrasena
-            WHERE usr_id = :id
-        ";
-
-        return $this->ejecutar($sql, [
-            'contrasena' => $contrasena,
-            'id' => $id
-        ]);
-
-    }
-
 }
