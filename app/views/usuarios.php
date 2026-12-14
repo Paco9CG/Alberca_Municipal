@@ -14,7 +14,7 @@ $conexion = obtenerConexion();
         <button>Crear</button>
     </fieldset>
 </form>
-<?php app_tabla($usuarios, ['USR_ID' => 'ID', 'USR_NOMBRE' => 'Usuario'], function (array $f) {
+<?php app_tabla($usuarios, ['USR_NOMBRE' => 'Usuario'], function (array $f) {
     echo '<form method="post" class="linea">' . app_campo_csrf()
         . '<input type="hidden" name="accion" value="usuario.clave">'
         . '<input type="hidden" name="id" value="' . (int) $f['USR_ID'] . '">'
@@ -23,12 +23,6 @@ $conexion = obtenerConexion();
 }); ?>
 
 <h2>Roles</h2>
-<form method="post">
-    <?= app_campo_csrf() ?>
-    <input type="hidden" name="accion" value="rol.crear">
-    <label>Nuevo rol <input name="rol_nombre" maxlength="32" required></label>
-    <button>Crear</button>
-</form>
 <form method="post">
     <fieldset>
         <legend>Asignar rol</legend>
@@ -51,7 +45,7 @@ $conexion = obtenerConexion();
 <h2>Permisos por rol</h2>
 <form method="post">
     <fieldset>
-        <legend>Nueva máscara (la más reciente es la vigente)</legend>
+        <legend>Cambiar permisos de un rol (vale el cambio más reciente)</legend>
         <?= app_campo_csrf() ?>
         <input type="hidden" name="accion" value="permiso.crear">
         <label>Rol <select name="rol_id"><?php app_opciones($roles, 'ROL_ID', 'ROL_NOMBRE') ?></select></label><br>
@@ -62,5 +56,6 @@ $conexion = obtenerConexion();
     </fieldset>
 </form>
 <?php app_tabla((new PermisoController())->index()['datos'], [
-    'ROL_NOMBRE' => 'Rol', 'PERM_PERMISOS' => 'Máscara', 'PERM_CREADO' => 'Fecha', 'USR_NOMBRE' => 'Quién',
+    'ROL_NOMBRE' => 'Rol', 'PERMISOS' => 'Puede usar', 'VIGENCIA' => 'Vigencia',
+    'PERM_CREADO' => 'Fecha', 'USR_NOMBRE' => 'Asignado por',
 ]);

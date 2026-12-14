@@ -16,14 +16,6 @@ class UsuarioRolModel extends BaseModel {
         return $this->consultarTodos(self::BASE . ' ORDER BY u.usr_nombre, ur.ur_id DESC');
     }
 
-    public function listarPorUsuario(int $usuarioId): array {
-        return $this->consultarTodos(self::BASE . ' WHERE ur.usr_id = :id ORDER BY ur.ur_id DESC', ['id' => $usuarioId]);
-    }
-
-    public function listarPorRol(int $rolId): array {
-        return $this->consultarTodos(self::BASE . ' WHERE ur.rol_id = :id ORDER BY ur.ur_id DESC', ['id' => $rolId]);
-    }
-
     public function crear(array $datos): int {
         return $this->ejecutar(
             "INSERT INTO usuarios_roles (ur_inicio, usr_id, rol_id, ses_id)

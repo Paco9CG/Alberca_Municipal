@@ -84,6 +84,7 @@ try {
             'socio.guardar' => [PERM_SOCIOS, 'socios', fn() => $id
                 ? (new SocioController())->update($id, $_POST) : (new SocioController())->store($_POST)],
             'socio.baja' => [PERM_SOCIOS, 'socios', fn() => (new SocioController())->destroy($id)],
+            'socio.reactivar' => [PERM_SOCIOS, 'socios', fn() => (new SocioController())->reactivar($id)],
             'inscripcion.crear' => [PERM_INSCRIBIR, 'sesiones', fn() => (new InscripcionController())->store($_POST)],
             'inscripcion.cancelar' => [PERM_INSCRIBIR, 'sesiones', fn() => (new InscripcionController())->cancelar($id)],
             'sesion.guardar' => [PERM_PROGRAMAR, 'sesiones', fn() => $id
@@ -97,7 +98,6 @@ try {
             'tipo.estado' => [PERM_CATALOGOS, 'catalogos', fn() => (new TipoSesionController())->cambiarEstado($id, $_POST['estado'] ?? '')],
             'usuario.crear' => [PERM_USUARIOS, 'usuarios', fn() => (new UsuarioController())->store($_POST)],
             'usuario.clave' => [PERM_USUARIOS, 'usuarios', fn() => (new UsuarioController())->cambiarContrasena($id, $_POST['usr_pwd'] ?? '')],
-            'rol.crear' => [PERM_USUARIOS, 'usuarios', fn() => (new RolController())->store($_POST)],
             'rol.asignar' => [PERM_USUARIOS, 'usuarios', fn() => (new UsuarioController())->asignarRol((int) ($_POST['usr_id'] ?? 0), $_POST)],
             'rol.revocar' => [PERM_USUARIOS, 'usuarios', fn() => (new UsuarioController())->revocarRol($id)],
             'permiso.crear' => [PERM_USUARIOS, 'usuarios', fn() => (new PermisoController())->store($_POST)],

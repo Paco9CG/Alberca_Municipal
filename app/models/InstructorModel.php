@@ -9,15 +9,9 @@ class InstructorModel extends BaseModel {
         $sql = "
             SELECT
                 ins_id,
-                ins_nombre,
-                ins_apellido_paterno,
-                ins_apellido_materno,
                 ins_nombre_completo,
                 ins_especialidad,
-                ins_telefono,
-                ins_correo,
-                ins_estado,
-                ses_id
+                ins_estado
             FROM instructores
             ORDER BY ins_apellido_paterno, ins_nombre
         ";

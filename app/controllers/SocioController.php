@@ -61,6 +61,10 @@ class SocioController extends BaseController {
                 return $this->responder(false, 'La CURP ya está registrada.');
             }
 
+            if (!app_fecha_no_futura($datos['soc_fecha_nacimiento'])) {
+                return $this->responder(false, 'La fecha de nacimiento no puede ser futura.');
+            }
+
             if (
                 !empty($datos['soc_correo']) &&
                 !app_es_correo_valido($datos['soc_correo'])
@@ -121,6 +125,10 @@ class SocioController extends BaseController {
                 return $this->responder(false, 'La CURP pertenece a otro socio.');
             }
 
+            if (!app_fecha_no_futura($datos['soc_fecha_nacimiento'])) {
+                return $this->responder(false, 'La fecha de nacimiento no puede ser futura.');
+            }
+
             if (
                 !empty($datos['soc_correo']) &&
                 !app_es_correo_valido($datos['soc_correo'])
@@ -146,6 +154,35 @@ class SocioController extends BaseController {
             $this->registrarError($error);
 
             return $this->responder(false, 'Ocurrió un error al actualizar el socio.');
+
+        }
+    }
+
+    public function reactivar(int $id): array {
+
+        try {
+
+            if (!$this->validarId($id)) {
+                return $this->responder(false, 'Identificador inválido.');
+            }
+
+            $filas = $this->modelo->reactivar($id);
+            $this->modelo->confirmarTransaccion();
+
+            return $this->responder(
+                $filas > 0,
+                $filas > 0 ? 'Socio reactivado correctamente.' : 'No se encontró un socio inactivo.'
+            );
+
+        } catch (Throwable $error) {
+
+            try {
+                $this->modelo->revertirTransaccion();
+            } catch (Throwable $ignorado) {}
+
+            $this->registrarError($error);
+
+            return $this->responder(false, 'Ocurrió un error al reactivar al socio.');
 
         }
     }

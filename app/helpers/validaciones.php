@@ -1,4 +1,3 @@
-
 <?php
 
 function app_es_requerido($valor): bool {
@@ -48,4 +47,10 @@ function app_longitud_valida(
 
     return $longitud >= $minimo && $longitud <= $maximo;
 
+}
+
+// Fecha real en formato AAAA-MM-DD que no sea posterior a hoy
+function app_fecha_no_futura(string $fecha): bool {
+    $d = DateTime::createFromFormat('!Y-m-d', $fecha);
+    return $d !== false && $d->format('Y-m-d') === $fecha && $fecha <= date('Y-m-d');
 }

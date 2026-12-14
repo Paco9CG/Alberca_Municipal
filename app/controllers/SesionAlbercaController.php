@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../models/SesionAlbercaModel.php';
@@ -9,15 +8,14 @@ class SesionAlbercaController extends BaseController {
     private SesionAlbercaModel $modelo;
 
     public function __construct() {
-        $this->modelo = new SesionAlbercaModel();
+
+        parent::__construct();
+        
+        $this->modelo = new SesionAlbercaModel($this->conexion);
     }
 
     public function index(): array {
         return $this->responder(true, 'Listado de sesiones de alberca.', $this->modelo->listar());
-    }
-
-    public function programadas(): array {
-        return $this->responder(true, 'Sesiones programadas.', $this->modelo->listarProgramadas());
     }
 
     public function show(int $id): array {

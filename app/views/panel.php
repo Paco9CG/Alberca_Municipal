@@ -1,9 +1,9 @@
 <h2>Inicio</h2>
 <?php if (!empty($puede[PERM_VER_SESIONES])):
     $resumen = (new DashboardController())->index(); ?>
-    <ul>
+    <ul class="cifras">
         <?php foreach (($resumen['datos'] ?? []) as $clave => $total): ?>
-            <li><?= app_html(ucfirst(str_replace('_', ' ', $clave))) ?>: <strong><?= (int) $total ?></strong></li>
+            <li><?= app_html(ucfirst(str_replace('_', ' ', $clave))) ?> <strong><?= (int) $total ?></strong></li>
         <?php endforeach ?>
     </ul>
     <h3>Sesiones con ocupación mayor que el promedio</h3>

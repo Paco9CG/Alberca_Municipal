@@ -11,7 +11,9 @@ class SocioModel extends BaseModel {
     // Subconsulta en columna: inscripciones activas de cada socio
     public function listar(): array {
         return $this->consultarTodos(
-            'SELECT ' . self::COLUMNAS . ",
+            "SELECT s.soc_id, s.soc_nombre_completo,
+                    RPAD(SUBSTR(s.soc_curp, 1, 4), 18, '*') AS soc_curp,
+                    s.soc_telefono, s.soc_estado,
                     (SELECT COUNT(*) FROM inscripciones i
                       WHERE i.soc_id = s.soc_id AND i.inc_estado = 'ACTIVA') AS activas
                FROM socios s
@@ -72,4 +74,12 @@ class SocioModel extends BaseModel {
             ['id' => $id]
         );
     }
+
+    public function reactivar(int $id): int {
+        return $this->ejecutar(
+            "UPDATE socios SET soc_estado = 'ACTIVO' WHERE soc_id = :id AND soc_estado <> 'ACTIVO'",
+            ['id' => $id]
+        );
+    }
+
 }

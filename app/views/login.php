@@ -6,3 +6,4 @@
     <label>Contraseña <input type="password" name="usr_pwd" required></label>
     <button>Entrar</button>
 </form>
+<p class="vacio">¿No tienes una cuenta? Comunícate con el administrador para que la cree.</p>

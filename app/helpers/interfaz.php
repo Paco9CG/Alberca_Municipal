@@ -2,7 +2,7 @@
 
 function app_tabla(array $filas, array $columnas, ?callable $acciones = null): void {
     if (!$filas) {
-        echo '<p><em>No hay registros.</em></p>';
+        echo '<p class="vacio">Aún no hay registros.</p>';
         return;
     }
     echo '<div class="tabla"><table><tr>';
@@ -13,12 +13,18 @@ function app_tabla(array $filas, array $columnas, ?callable $acciones = null): v
     foreach ($filas as $fila) {
         echo '<tr>';
         foreach (array_keys($columnas) as $clave) {
-            echo '<td>' . app_html($fila[$clave] ?? '') . '</td>';
+            $valor = app_html($fila[$clave] ?? '');
+            if (str_ends_with($clave, 'ESTADO') || $clave === 'VIGENCIA') {
+                $tono = in_array($valor, ['ACTIVO', 'ACTIVA', 'PROGRAMADA', 'Vigente'], true) ? ' bien'
+                    : (in_array($valor, ['CANCELADA', 'INACTIVO'], true) ? ' mal' : '');
+                $valor = '<span class="estado' . $tono . '">' . $valor . '</span>';
+            }
+            echo '<td>' . $valor . '</td>';
         }
         if ($acciones) {
-            echo '<td>';
+            echo '<td><div class="acciones">';
             $acciones($fila);
-            echo '</td>';
+            echo '</div></td>';
         }
         echo '</tr>';
     }
@@ -31,7 +37,8 @@ function app_boton(string $accion, array $campos, string $texto): void {
     foreach ($campos as $nombre => $valor) {
         echo '<input type="hidden" name="' . app_html($nombre) . '" value="' . app_html($valor) . '">';
     }
-    echo '<button>' . app_html($texto) . '</button></form> ';
+    $clase = preg_match('/baja|cancel|revocar|desactivar/i', $texto) ? ' class="peligro"' : '';
+    echo '<button' . $clase . '>' . app_html($texto) . '</button></form> ';
 }
 
 function app_opciones(array $filas, string $valor, string $texto, $actual = null): void {

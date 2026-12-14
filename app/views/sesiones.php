@@ -19,7 +19,7 @@ $editar = isset($_GET['editar']) ? $controlador->show((int) $_GET['editar'])['da
         <label>Instructor <select name="ins_id" required>
             <?php app_opciones((new InstructorModel())->listarActivos(), 'INS_ID', 'INS_NOMBRE_COMPLETO', $editar['INS_ID'] ?? null) ?>
         </select></label>
-        <label>Fecha <input type="date" name="sea_fecha" required value="<?= app_html($editar['SEA_FECHA'] ?? '') ?>"></label>
+        <label>Fecha <input type="date" name="sea_fecha" required <?= $editar ? '' : 'min="' . date('Y-m-d') . '"' ?> value="<?= app_html($editar['SEA_FECHA'] ?? '') ?>"></label>
         <label>Inicio <input type="time" name="sea_hora_inicio" required value="<?= app_html($editar['SEA_HORA_INICIO'] ?? '') ?>"></label>
         <label>Fin <input type="time" name="sea_hora_fin" required value="<?= app_html($editar['SEA_HORA_FIN'] ?? '') ?>"></label>
         <label>Cupo <input type="number" name="sea_cupo" min="1" max="9999" required value="<?= app_html($editar['SEA_CUPO'] ?? '') ?>"></label>
@@ -31,7 +31,7 @@ $editar = isset($_GET['editar']) ? $controlador->show((int) $_GET['editar'])['da
 
 <?php app_tabla($sesiones, [
     'ACTIVIDAD' => 'Actividad', 'INSTRUCTOR' => 'Instructor', 'FECHA' => 'Fecha',
-    'HORA_INICIO' => 'Inicio', 'HORA_FIN' => 'Fin', 'CUPO' => 'Cupo', 'INSCRITOS' => 'Inscritos',
+    'HORA_INICIO' => 'Inicio', 'HORA_FIN' => 'Fin', 'DURACION' => 'Minutos', 'CUPO' => 'Cupo', 'INSCRITOS' => 'Inscritos',
     'LIBRES' => 'Libres', 'COSTO' => 'Costo', 'ESTADO' => 'Estado',
 ], function (array $f) use ($puede) {
     echo '<a href="index.php?p=sesiones&ver=' . (int) $f['SEA_ID'] . '">Inscritos</a> ';
@@ -46,7 +46,7 @@ $editar = isset($_GET['editar']) ? $controlador->show((int) $_GET['editar'])['da
 }); ?>
 
 <?php if ($ver > 0): ?>
-    <h3>Inscripciones de la sesión <?= $ver ?></h3>
+    <h3>Inscripciones de la sesión</h3>
     <?php if ($puede[PERM_INSCRIBIR]):
         $activos = array_filter((new SocioModel())->listar(), fn($s) => $s['SOC_ESTADO'] === 'ACTIVO'); ?>
         <form method="post">

@@ -7,89 +7,20 @@ class BitacoraModel extends BaseModel {
     // Vista: bitácora con usuario e IP de la sesión
     public function listar(): array {
         return $this->consultarTodos(
-            'SELECT * FROM v_bitacora ORDER BY bit_id DESC FETCH FIRST 200 ROWS ONLY'
+            "SELECT v.fecha, v.usuario, v.ip, v.operacion, v.tabla,
+                    CASE WHEN v.tabla = 'PERMISOS' THEN 'Cambio de permisos del rol ' ||
+                        COALESCE((SELECT r.rol_nombre FROM roles r
+                          WHERE r.rol_id = TO_NUMBER(REGEXP_SUBSTR(v.detalle, 'rol=([0-9]+)', 1, 1, NULL, 1))),
+                            REGEXP_SUBSTR(v.detalle, 'rol=([^,]+)', 1, 1, NULL, 1))
+                    WHEN v.tabla = 'USUARIOS_ROLES' THEN
+                        CASE v.operacion WHEN 'INSERT' THEN 'Rol asignado a un usuario' ELSE 'Cambio en el rol de un usuario' END
+                    ELSE REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(v.detalle,
+                        'curp=([A-Z0-9]{4})[A-Z0-9]{14}', 'curp=\\1**************'),
+                        'tel=[^,|]*([0-9]{2})', 'tel=******\\1'),
+                        '(\\(id=[0-9]+\\)|id=[0-9]+, )', '')
+                    END AS detalle
+               FROM v_bitacora v
+              ORDER BY v.bit_id DESC FETCH FIRST 200 ROWS ONLY"
         );
     }
-
-    public function obtenerPorId(int $id): ?array {
-
-        $sql = "
-            SELECT *
-            FROM bitacora
-            WHERE bit_id = :id
-        ";
-
-        return $this->consultarUno($sql, [
-            'id' => $id
-        ]);
-
-    }
-
-    public function listarPorSesion(int $sesionId): array {
-
-        $sql = "
-            SELECT
-                bit_id,
-                bit_fecha,
-                bit_operacion,
-                bit_tabla,
-                bit_descripcion,
-                ses_id
-            FROM bitacora
-            WHERE ses_id = :ses_id
-            ORDER BY bit_fecha DESC
-        ";
-
-        return $this->consultarTodos($sql, [
-            'ses_id' => $sesionId
-        ]);
-
-    }
-
-    public function listarPorTabla(string $tabla): array {
-
-        $sql = "
-            SELECT
-                bit_id,
-                bit_fecha,
-                bit_operacion,
-                bit_tabla,
-                bit_descripcion,
-                ses_id
-            FROM bitacora
-            WHERE bit_tabla = :tabla
-            ORDER BY bit_fecha DESC
-        ";
-
-        return $this->consultarTodos($sql, [
-            'tabla' => strtoupper(trim($tabla))
-        ]);
-
-    }
-
-    public function registrar(array $datos): int {
-
-        $sql = "
-            INSERT INTO bitacora (
-                bit_operacion,
-                bit_tabla,
-                bit_descripcion,
-                ses_id
-            ) VALUES (
-                :operacion,
-                :tabla,
-                :descripcion,
-                :ses_id
-            )
-        ";
-
-        return $this->ejecutar($sql, [
-            'operacion' => strtoupper(trim($datos['bit_operacion'])),
-            'tabla' => strtoupper(trim($datos['bit_tabla'])),
-            'descripcion' => $datos['bit_descripcion'] ?? null,
-            'ses_id' => $datos['ses_id']
-        ]);
-
-    }
-
 }

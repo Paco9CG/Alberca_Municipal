@@ -6,7 +6,7 @@ $campos = [
     'soc_apellido_paterno' => ['Apellido paterno', 'text', 'required maxlength="40"'],
     'soc_apellido_materno' => ['Apellido materno', 'text', 'maxlength="40"'],
     'soc_curp' => ['CURP', 'text', 'required minlength="18" maxlength="18"'],
-    'soc_fecha_nacimiento' => ['Nacimiento', 'date', 'required'],
+    'soc_fecha_nacimiento' => ['Nacimiento', 'date', 'required max="' . date('Y-m-d') . '"'],
     'soc_telefono' => ['Teléfono', 'tel', 'maxlength="15"'],
     'soc_correo' => ['Correo', 'email', 'maxlength="254"'],
 ];
@@ -29,6 +29,10 @@ $campos = [
     'SOC_NOMBRE_COMPLETO' => 'Nombre', 'SOC_CURP' => 'CURP', 'SOC_TELEFONO' => 'Teléfono',
     'SOC_ESTADO' => 'Estado', 'ACTIVAS' => 'Inscripciones activas',
 ], function (array $f) {
+    if ($f['SOC_ESTADO'] !== 'ACTIVO') {
+        app_boton('socio.reactivar', ['id' => $f['SOC_ID']], 'Reactivar');
+        return;
+    }
     echo '<a href="index.php?p=socios&editar=' . (int) $f['SOC_ID'] . '">Editar</a> ';
     if ($f['SOC_ESTADO'] === 'ACTIVO') {
         app_boton('socio.baja', ['id' => $f['SOC_ID']], 'Dar de baja');

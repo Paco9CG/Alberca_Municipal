@@ -496,23 +496,31 @@ CREATE OR REPLACE PROCEDURE prc_inscribir_socio (
     p_sea IN sesiones_alberca.sea_id%TYPE,
     p_ses IN sesiones.ses_id%TYPE
 ) AS
-    v_abiertas   NUMBER;
+    v_usr        usuarios.usr_id%TYPE;
     v_estado_sea sesiones_alberca.sea_estado%TYPE;
     v_estado_soc socios.soc_estado%TYPE;
     v_inc_id     inscripciones.inc_id%TYPE;
     v_inc_estado inscripciones.inc_estado%TYPE;
 BEGIN
-    -- La operación solo vale desde una sesión de aplicación abierta
-    SELECT COUNT(*)
-      INTO v_abiertas
-      FROM sesiones ses
-     WHERE ses.ses_id = p_ses
-       AND ses.ses_fin IS NULL;
-    IF v_abiertas = 0 THEN
-        RAISE_APPLICATION_ERROR(-20007, 'La sesión de la aplicación no está abierta');
+    -- La sesión debe estar abierta y vigente, y el usuario debe tener permiso
+    -- de inscripción. La validación vive aquí para que también aplique desde SQL Developer.
+    BEGIN
+        SELECT ses.usr_id
+          INTO v_usr
+          FROM sesiones ses
+         WHERE ses.ses_id = p_ses
+           AND ses.ses_fin IS NULL
+           AND ses.ses_ultima_actividad > SYSDATE - 30 / 1440;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20007, 'La sesión de la aplicación no está abierta o expiró');
+    END;
+
+    IF fn_tiene_permiso(v_usr, 2) = 0 THEN
+        RAISE_APPLICATION_ERROR(-20013, 'El rol del usuario no permite inscribir socios');
     END IF;
 
-    -- 1) BLOQUEAR la sesión de alberca: dos taquillas no deciden a la vez
+    -- 1) BLOQUEAR la sesión de alberca: dos taquillas no deciden a la vez.
     BEGIN
         SELECT sea.sea_estado
           INTO v_estado_sea
@@ -538,6 +546,7 @@ BEGIN
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20004, 'El socio ' || p_soc || ' no existe');
     END;
+
     IF v_estado_soc <> 'ACTIVO' THEN
         RAISE_APPLICATION_ERROR(-20004, 'El socio está inactivo');
     END IF;
@@ -557,7 +566,7 @@ BEGIN
             v_inc_id := NULL;
     END;
 
-    -- 3) CAMBIAR (el disparador trg_inscripciones_cupo suma al contador)
+    -- 3) CAMBIAR: el trigger trg_inscripciones_cupo actualiza el contador.
     IF v_inc_id IS NULL THEN
         INSERT INTO inscripciones (soc_id, sea_id, ses_id)
         VALUES (p_soc, p_sea, p_ses);
@@ -577,17 +586,25 @@ CREATE OR REPLACE PROCEDURE prc_cancelar_inscripcion (
     p_inc IN inscripciones.inc_id%TYPE,
     p_ses IN sesiones.ses_id%TYPE
 ) AS
-    v_abiertas   NUMBER;
+    v_usr        usuarios.usr_id%TYPE;
     v_sea        inscripciones.sea_id%TYPE;
     v_estado_sea sesiones_alberca.sea_estado%TYPE;
 BEGIN
-    SELECT COUNT(*)
-      INTO v_abiertas
-      FROM sesiones ses
-     WHERE ses.ses_id = p_ses
-       AND ses.ses_fin IS NULL;
-    IF v_abiertas = 0 THEN
-        RAISE_APPLICATION_ERROR(-20007, 'La sesión de la aplicación no está abierta');
+    -- La cancelación también exige una sesión vigente con permiso de inscripción.
+    BEGIN
+        SELECT ses.usr_id
+          INTO v_usr
+          FROM sesiones ses
+         WHERE ses.ses_id = p_ses
+           AND ses.ses_fin IS NULL
+           AND ses.ses_ultima_actividad > SYSDATE - 30 / 1440;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20007, 'La sesión de la aplicación no está abierta o expiró');
+    END;
+
+    IF fn_tiene_permiso(v_usr, 2) = 0 THEN
+        RAISE_APPLICATION_ERROR(-20013, 'El rol del usuario no permite cancelar inscripciones');
     END IF;
 
     BEGIN
@@ -631,6 +648,7 @@ CREATE OR REPLACE PROCEDURE prc_registrar_bitacora (
 BEGIN
     INSERT INTO bitacora (bit_operacion, bit_tabla, bit_descripcion, ses_id)
     VALUES (p_operacion, p_tabla, SUBSTR(p_detalle, 1, 1000), p_ses);
+    -- Sin COMMIT: se confirma o se deshace junto con la operación auditada.
 END prc_registrar_bitacora;
 /
 
@@ -704,6 +722,20 @@ BEGIN
     IF (INSERTING AND :NEW.inc_estado = 'ACTIVA')
        OR (UPDATING AND :OLD.inc_estado = 'CANCELADA' AND :NEW.inc_estado = 'ACTIVA') THEN
 
+        -- No se admiten inscripciones en sesiones que ya comenzaron.
+        DECLARE
+            v_pasada NUMBER;
+        BEGIN
+            SELECT COUNT(*)
+              INTO v_pasada
+              FROM sesiones_alberca sea
+             WHERE sea.sea_id = :NEW.sea_id
+               AND sea.sea_hora_inicio <= CURRENT_DATE;
+            IF v_pasada > 0 THEN
+                RAISE_APPLICATION_ERROR(-20014, 'La sesión ya pasó: no admite inscripciones');
+            END IF;
+        END;
+
         UPDATE sesiones_alberca sea
            SET sea.sea_inscritos = sea.sea_inscritos + 1
          WHERE sea.sea_id = :NEW.sea_id
@@ -726,14 +758,15 @@ END trg_inscripciones_cupo;
 
 -- Reglas de una sesión que el CHECK no puede (usan la fecha de hoy y otras tablas).
 CREATE OR REPLACE TRIGGER trg_sesiones_alberca_regla
-    BEFORE INSERT OR UPDATE OF sea_fecha, ins_id, tse_id
+    BEFORE INSERT OR UPDATE OF sea_fecha, sea_hora_inicio, ins_id, tse_id
     ON sesiones_alberca
     FOR EACH ROW
 DECLARE
     v_n NUMBER;
 BEGIN
-    IF INSERTING AND :NEW.sea_fecha < TRUNC(CURRENT_DATE) THEN
-        RAISE_APPLICATION_ERROR(-20010, 'No se puede programar una sesión en una fecha pasada');
+    IF (INSERTING OR :NEW.sea_hora_inicio <> :OLD.sea_hora_inicio)
+       AND :NEW.sea_hora_inicio < CURRENT_DATE THEN
+        RAISE_APPLICATION_ERROR(-20010, 'No se puede programar una sesión en una fecha u hora pasada');
     END IF;
 
     IF INSERTING OR :NEW.ins_id <> :OLD.ins_id THEN
@@ -901,8 +934,8 @@ COMMIT;
 
 -- =====================================================================
 -- 9. DISPARADORES DE BITÁCORA (AFTER, de fila): quién (sesión), cuándo y
---    qué (antes / después). Se crean al final para que la bitácora quede
---    vacía al entregar. Solo registran: impedir ≠ auditar.
+--    qué (antes / después). Se crean al final para no auditar la carga inicial;
+--    el historial de permisos se incorpora después. Impedir ≠ auditar.
 -- =====================================================================
 
 CREATE OR REPLACE TRIGGER trg_usuarios_bit
@@ -1081,3 +1114,46 @@ BEGIN
     END IF;
 END trg_inscripciones_bit;
 /
+
+-- =====================================================================
+-- 10. HISTORIAL INICIAL DE PERMISOS EN BITÁCORA
+-- Cada rol tiene tres fotografías de permisos. Se reflejan también en la
+-- bitácora para poder demostrar quién, cuándo y qué permisos tenía.
+-- El bloque es idempotente: no duplica estos registros si se vuelve a correr.
+-- =====================================================================
+
+DECLARE
+    v_detalle VARCHAR2(1000);
+    v_existe  NUMBER;
+BEGIN
+    FOR r IN (
+        SELECT per.rol_id,
+               rol.rol_nombre,
+               per.perm_permisos,
+               per.perm_creado,
+               per.ses_id
+          FROM permisos per
+          JOIN roles rol ON rol.rol_id = per.rol_id
+         ORDER BY per.rol_id, per.perm_creado, per.perm_id
+    ) LOOP
+        v_detalle := 'historial: rol=' || r.rol_nombre
+            || ', máscara=' || r.perm_permisos
+            || ', fecha del cambio=' || TO_CHAR(r.perm_creado, 'YYYY-MM-DD HH24:MI:SS');
+
+        SELECT COUNT(*)
+          INTO v_existe
+          FROM bitacora b
+         WHERE b.bit_tabla = 'PERMISOS'
+           AND b.bit_operacion = 'INSERT'
+           AND b.ses_id = r.ses_id
+           AND b.bit_descripcion = v_detalle;
+
+        IF v_existe = 0 THEN
+            prc_registrar_bitacora('INSERT', 'PERMISOS', v_detalle, r.ses_id);
+        END IF;
+    END LOOP;
+END;
+/
+
+-- El procedimiento ya no confirma: lo hace quien lo llama.
+COMMIT;

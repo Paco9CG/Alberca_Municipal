@@ -22,17 +22,6 @@ class TipoSesionController extends BaseController {
         return $this->responder(true, 'Tipos de sesión activos.', $this->modelo->listarActivos());
     }
 
-    public function show(int $id): array {
-
-        $tipo = $this->modelo->obtenerPorId($id);
-
-        return $this->responder(
-            $tipo !== null,
-            $tipo ? 'Tipo de sesión encontrado.' : 'Tipo de sesión no encontrado.',
-            $tipo
-        );
-    }
-
     public function store(array $datos): array {
 
         try {
@@ -62,37 +51,6 @@ class TipoSesionController extends BaseController {
 
             $this->registrarError($error);
             return $this->responder(false, 'No se pudo registrar el tipo de sesión.');
-
-        }
-    }
-
-    public function update(int $id, array $datos): array {
-
-        try {
-
-            if (!$this->validarDatosRequeridos($datos, [
-                'tse_nombre',
-                'tse_duracion_min'
-            ])) {
-                return $this->responder(false, 'Completa los campos obligatorios.');
-            }
-
-            if (!filter_var($datos['tse_duracion_min'], FILTER_VALIDATE_INT) ||
-                (int) $datos['tse_duracion_min'] <= 0) {
-                return $this->responder(false, 'La duración debe ser un entero mayor que cero.');
-            }
-
-            $filas = $this->modelo->actualizar($id, $datos);
-            $this->modelo->confirmarTransaccion();
-
-            return $this->responder($filas > 0, 'Resultado de la actualización.', $filas);
-
-        } catch (Throwable $error) {
-
-            try { $this->modelo->revertirTransaccion(); } catch (Throwable $ignorado) {}
-
-            $this->registrarError($error);
-            return $this->responder(false, 'No se pudo actualizar el tipo de sesión.');
 
         }
     }

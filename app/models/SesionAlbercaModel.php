@@ -7,7 +7,10 @@ class SesionAlbercaModel extends BaseModel {
     // Vista con join y función
     public function listar(): array {
         return $this->consultarTodos(
-            'SELECT * FROM v_sesiones_ocupacion ORDER BY fecha, hora_inicio'
+            'SELECT v.*, ROUND(s.sea_duracion_minutos) AS duracion
+               FROM v_sesiones_ocupacion v
+               JOIN sesiones_alberca s ON s.sea_id = v.sea_id
+              ORDER BY v.fecha, v.hora_inicio'
         );
     }
 
@@ -29,7 +32,11 @@ class SesionAlbercaModel extends BaseModel {
 
     public function agendaInstructor(int $usuarioId): array {
         return $this->consultarTodos(
-            'SELECT * FROM v_sesiones_ocupacion WHERE instructor_usr_id = :usr ORDER BY fecha, hora_inicio',
+            'SELECT v.sea_id, v.actividad, v.fecha, v.hora_inicio, v.hora_fin,
+                    ROUND(s.sea_duracion_minutos) AS duracion, v.inscritos, v.estado
+               FROM v_sesiones_ocupacion v
+               JOIN sesiones_alberca s ON s.sea_id = v.sea_id
+              WHERE v.instructor_usr_id = :usr ORDER BY v.fecha, v.hora_inicio',
             ['usr' => $usuarioId]
         );
     }
